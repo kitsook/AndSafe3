@@ -1,11 +1,38 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:andsafe/models/note.dart';
 import 'package:andsafe/models/signature.dart' as sig;
 import 'package:andsafe/utils/services/export_import_service.dart';
 import 'package:xml/xml.dart';
+
+class _FakeFilePickerPlatform extends FilePickerPlatform {
+  Uri? resultUri;
+  String? capturedFileName;
+  Uint8List? capturedBytes;
+  String? capturedMimeType;
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    capturedFileName = fileName;
+    capturedBytes = bytes;
+    capturedMimeType = mimeType;
+    return resultUri;
+  }
+}
 
 void main() {
   const sampleXml = '''<?xml version="1.0"?>
@@ -222,10 +249,66 @@ void main() {
     });
   });
 
-  group('_newExportFileName', () {
+  group('newExportFileName', () {
+    test('formats timestamp as AndSafeYYYYMMDD_HHmmss.xml', () {
+      final name = newExportFileName(DateTime(2026, 12, 2, 19, 45, 9));
+      expect(name, 'AndSafe20261202_194509.xml');
+    });
+
     test('generated filename matches expected pattern', () {
-      final file = File('/tmp/test.xml');
-      expect(file.path.endsWith('.xml'), isTrue);
+      final name = newExportFileName();
+      expect(RegExp(r'^AndSafe\d{8}_\d{6}\.xml$').hasMatch(name), isTrue);
+    });
+  });
+
+  group('saveExportNotes', () {
+    late FilePickerPlatform originalPlatform;
+    late _FakeFilePickerPlatform fakePlatform;
+
+    setUp(() {
+      originalPlatform = FilePickerPlatform.instance;
+      fakePlatform = _FakeFilePickerPlatform();
+      FilePickerPlatform.instance = fakePlatform;
+    });
+
+    tearDown(() {
+      FilePickerPlatform.instance = originalPlatform;
+    });
+
+    test('saves valid XML bytes via FilePicker.saveFile and returns Uri', () async {
+      final expectedUri = Uri.parse('content://downloads/document/123');
+      fakePlatform.resultUri = expectedUri;
+
+      final signature = sig.Signature(
+          1, 'plainData', 'ABC', Uint8List.fromList([1, 2]), Uint8List.fromList([3, 4]), 4);
+      final notes = [
+        Note(1, 0, 'Saved Note', 'AABBCC', Uint8List.fromList([5, 6]),
+            Uint8List.fromList([7, 8]), DateTime(2026, 5, 1, 9, 30, 0)),
+      ];
+
+      final savedUri = await saveExportNotes(signature, notes);
+
+      expect(savedUri, expectedUri);
+      expect(fakePlatform.capturedMimeType, 'text/xml');
+      expect(
+        RegExp(r'^AndSafe\d{8}_\d{6}\.xml$').hasMatch(fakePlatform.capturedFileName!),
+        isTrue,
+      );
+
+      final xmlContent = utf8.decode(fakePlatform.capturedBytes!);
+      expect(() => XmlDocument.parse(xmlContent), isNot(throwsException));
+      expect(xmlContent, contains('Saved Note'));
+      expect(xmlContent, contains('AABBCC'));
+      expect(xmlContent, contains('plainData'));
+    });
+
+    test('returns null when user cancels save dialog', () async {
+      fakePlatform.resultUri = null;
+      final signature = sig.Signature(1, 'p', 'X', Uint8List(2), Uint8List(2), 4);
+
+      final savedUri = await saveExportNotes(signature, const []);
+
+      expect(savedUri, isNull);
     });
   });
 }

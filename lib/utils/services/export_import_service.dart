@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -8,8 +9,6 @@ import 'package:andsafe/utils/logger.dart';
 import 'package:convert/convert.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
-import 'package:permission_handler/permission_handler.dart';
 import 'package:tuple/tuple.dart';
 import 'package:xml/xml.dart';
 
@@ -47,8 +46,7 @@ Tuple2<Signature, List<Note>> parseNotesFromFile(String theFileName) {
   return Tuple2(importedSignature, importedNotes);
 }
 
-Future<void> exportNotes(
-    String fullFilePath, Signature signature, List<Note> notes) async {
+String buildExportXml(Signature signature, List<Note> notes) {
   final builder = XmlBuilder();
   final DateFormat formatter = DateFormat('yyyy-MM-dd HH:mm:ss');
 
@@ -122,37 +120,28 @@ Future<void> exportNotes(
     });
   });
   final bookshelfXml = builder.buildDocument();
+  return bookshelfXml.toXmlString(pretty: true, indent: '    ');
+}
+
+Future<void> exportNotes(
+    String fullFilePath, Signature signature, List<Note> notes) async {
   final outputFile = File(fullFilePath);
-  await outputFile.writeAsString(
-      bookshelfXml.toXmlString(pretty: true, indent: '    '),
-      flush: true);
+  await outputFile.writeAsString(buildExportXml(signature, notes), flush: true);
 }
 
-Future<String?> getNewExportFullFilePath() async {
-  var status = await Permission.storage.status;
-  if (!status.isGranted) {
-    await Permission.storage.request();
-  }
-
-  String? outputDir = await FilePicker.getDirectoryPath();
-  if (outputDir == null) {
-    return null;
-  }
-
-  for (var i = 0; i < 5; i++) {
-    String fullFilPath = p.join(outputDir, _newExportFileName());
-    if (!await File(fullFilPath).exists()) {
-      return fullFilPath;
-    }
-    await Future.delayed(const Duration(seconds: 1), () => '');
-  }
-
-  return null;
+Future<Uri?> saveExportNotes(Signature signature, List<Note> notes) async {
+  final xmlContent = buildExportXml(signature, notes);
+  final bytes = Uint8List.fromList(utf8.encode(xmlContent));
+  return FilePicker.saveFile(
+    fileName: newExportFileName(),
+    bytes: bytes,
+    mimeType: 'text/xml',
+  );
 }
 
-String _newExportFileName() {
+String newExportFileName([DateTime? timestamp]) {
   final DateFormat formatter = DateFormat('yyyyMMdd_HHmmss');
-  return 'AndSafe${formatter.format(DateTime.now())}.xml';
+  return 'AndSafe${formatter.format(timestamp ?? DateTime.now())}.xml';
 }
 
 Signature _parseSignatureRow(XmlElement row) {

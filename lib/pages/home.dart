@@ -315,31 +315,29 @@ class _HomePageState extends State<HomePage> {
       },
       onExportNotes: () async {
         try {
-          String? exportFileName = await getNewExportFullFilePath();
-          log.fine('Target export file: $exportFileName');
-          if (!mounted) return;
-          if (exportFileName == null) {
-            log.severe('Failed to generate an export file name');
-            displaySnackBarMsg(
-                context: context,
-                msg: AppLocalizations.of(context)!.failedToExport);
-            return;
-          }
-
           final noteService = Provider.of<NoteService>(context, listen: false);
-          final signatureService = Provider.of<SignatureService>(context, listen: false);
+          final signatureService =
+              Provider.of<SignatureService>(context, listen: false);
           final signature = await signatureService.getSignature();
           if (!mounted) return;
           if (signature == null) {
             throw Exception('No signature found');
           }
           final notes = await noteService.getNotes();
-          await exportNotes(exportFileName, signature, notes);
+          final savedUri = await saveExportNotes(signature, notes);
+          log.fine('Target export file: $savedUri');
           if (!mounted) return;
+          if (savedUri == null) {
+            log.fine('Export cancelled by user');
+            return;
+          }
+          final exportedLocation = savedUri.scheme == 'file'
+              ? savedUri.toFilePath()
+              : Uri.decodeFull(savedUri.toString());
           displaySnackBarMsg(
               context: context,
               msg: AppLocalizations.of(context)!.exportedToFile +
-                  exportFileName);
+                  exportedLocation);
         } catch (e) {
           log.severe('Failed to export notes');
           log.severe(e);

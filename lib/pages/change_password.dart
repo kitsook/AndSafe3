@@ -11,7 +11,7 @@ import 'package:andsafe/utils/notification.dart';
 import 'package:andsafe/utils/services/biometric_service.dart';
 import 'package:andsafe/utils/services/note_service.dart';
 import 'package:andsafe/utils/services/signature_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:loading_overlay/loading_overlay.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite/sqflite.dart';

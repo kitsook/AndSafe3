@@ -5,7 +5,7 @@ import 'package:andsafe/pages/note_edit.dart';
 import 'package:andsafe/pages/settings.dart';
 import 'package:andsafe/pages/signature_setup.dart';
 import 'package:fluro/fluro.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Handler signatureSetupHandler = Handler(
     handlerFunc: (BuildContext? context, Map<String, dynamic> params) =>

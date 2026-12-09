@@ -7,9 +7,8 @@ import 'package:andsafe/utils/services/database_service.dart' as db;
 import 'package:andsafe/utils/services/note_service.dart';
 import 'package:andsafe/utils/services/signature_service.dart';
 import 'package:flag_secure/flag_secure.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
@@ -76,11 +75,7 @@ class MyApp extends StatelessWidget {
           initialRoute: isPasswordSet ? 'home' : 'signatureSetup',
           onGenerateRoute: AndSafeRouter.router.generator,
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-          ],
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
         );
       }),
     );

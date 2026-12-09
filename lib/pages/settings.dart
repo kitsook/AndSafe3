@@ -5,7 +5,7 @@ import 'package:andsafe/utils/theme_changer.dart';
 import 'package:andsafe/utils/notification.dart';
 import 'package:andsafe/utils/services/biometric_service.dart';
 import 'package:andsafe/utils/services/preferences_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class ChangeSettingsPage extends StatefulWidget {

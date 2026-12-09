@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ThemeChanger extends ChangeNotifier {
   ThemeChanger(ThemeMode themeMode) : _themeMode = themeMode;

@@ -11,7 +11,7 @@ import 'package:andsafe/utils/services/note_service.dart';
 import 'package:andsafe/utils/services/export_import_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:loading_overlay/loading_overlay.dart';
 import 'package:provider/provider.dart';
 
